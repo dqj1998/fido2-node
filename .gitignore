@@ -5,3 +5,4 @@ ssl/dqj_selfsigned_example.key
 ssl/dqj_selfsigned_mac.crt
 ssl/dqj_selfsigned_mac.key
 ssl/example.crt
+logs/fido2_node.log
