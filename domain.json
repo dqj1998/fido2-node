@@ -5,6 +5,10 @@
             "reg_page": "/dev.html"
         },
         {
+            "domain": "mac.example.com",
+            "reg_page": "/dev.html"
+        },
+        {
             "domain": "mac-air-m2.dqj-home.com",
             "reg_page": "/dev.html"
         },
