@@ -20,7 +20,7 @@
         "cose"
     ],
     "attestationTypes": [
-        "anonca"
+        "basic_full"
     ],
     "schema": 3,
     "userVerificationDetails": [

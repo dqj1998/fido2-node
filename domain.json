@@ -5,7 +5,7 @@
             "reg_page": "/dev.html"
         },
         {
-            "domain": "mac.example.com",
+            "domain": "local.example.com",
             "reg_page": "/dev.html"
         },
         {
