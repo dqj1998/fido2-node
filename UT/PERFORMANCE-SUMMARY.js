@@ -17,108 +17,108 @@ const summary = `
 📦 INSTALLED MODULES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-1. mockDatabase.js (Mock 数据库 + 连接池)
-   └─ MockConnectionPool: 10个连接的连接池，支持可配置延迟
-   └─ 延迟设置: Query(10ms) Insert(15ms) Update(12ms) Select(8ms)
-   └─ 完全隔离，无需真实数据库
+1. mockDatabase.js (Mock database + connection pool)
+   └─ MockConnectionPool: 10-connection pool with configurable latency
+   └─ Latency config: Query(10ms) Insert(15ms) Update(12ms) Select(8ms)
+   └─ Fully isolated, no real database required
 
-2. mockData.js (Mock 数据生成器)
-   └─ 生成注册和认证的 FIDO2 请求/响应
-   └─ 支持算法: ES256, RS256, EdDSA
-   └─ 支持批量数据生成
+2. mockData.js (Mock data generator)
+   └─ Generates FIDO2 registration and authentication request/response pairs
+   └─ Supported algorithms: ES256, RS256, EdDSA
+   └─ Supports bulk data generation
 
-3. register.performance.test.js (注册性能测试)
-   ├─ preRegister: Challenge 生成和凭证查询 (100 iterations)
-   ├─ register: 证明对象验证和存储 (50 iterations)
-   ├─ 算法对比: ES256 vs RS256 vs EdDSA
-   └─ excludeCredentials: 数据库查询性能 (5 credentials)
+3. register.performance.test.js (Registration performance tests)
+   ├─ preRegister: Challenge generation and credential lookup (100 iterations)
+   ├─ register: Attestation object validation and storage (50 iterations)
+   ├─ Algorithm comparison: ES256 vs RS256 vs EdDSA
+   └─ excludeCredentials: Database query performance (5 credentials)
 
-4. authenticate.performance.test.js (认证性能测试)
-   ├─ preAuthenticate: Challenge 生成和凭证检索 (100 iterations, 3 creds)
-   ├─ authenticate: 签名验证和计数器更新 (50 iterations)
-   ├─ 凭证计数影响: 1, 5, 10, 20 个凭证
-   ├─ 算法对比: 签名验证性能
-   └─ 计数器更新: 数据库写入性能 (100 iterations)
+4. authenticate.performance.test.js (Authentication performance tests)
+   ├─ preAuthenticate: Challenge generation and credential retrieval (100 iterations, 3 creds)
+   ├─ authenticate: Signature verification and counter update (50 iterations)
+   ├─ Credential count impact: 1, 5, 10, 20 credentials
+   ├─ Algorithm comparison: signature verification performance
+   └─ Counter update: database write performance (100 iterations)
 
-5. concurrency.performance.test.js (并发和压力测试)
-   ├─ 并发注册: 10, 25, 50 个并发请求
-   ├─ 并发认证: 10, 25, 50 个并发请求
-   ├─ 混合操作: 40 个并发 (20 注册 + 20 认证)
-   ├─ 连接池压力: 15 个请求 (10 连接池)
-   └─ 吞吐量: 轻中重负载下的 RPS
+5. concurrency.performance.test.js (Concurrency and stress tests)
+   ├─ Concurrent registration: 10, 25, 50 concurrent requests
+   ├─ Concurrent authentication: 10, 25, 50 concurrent requests
+   ├─ Mixed operations: 40 concurrent (20 registrations + 20 authentications)
+   ├─ Connection pool stress: 15 requests (10-connection pool)
+   └─ Throughput: RPS under light / medium / heavy load
 
-6. performance-report.js (报告生成器)
-   └─ JSON + Markdown 格式
-   └─ 包含统计分析 (Min, Max, Avg, P50, P95, P99)
+6. performance-report.js (Report generator)
+   └─ JSON + Markdown formats
+   └─ Includes statistical analysis (Min, Max, Avg, P50, P95, P99)
 
 🎯 QUICK START
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-1. 运行所有性能测试:
+1. Run all performance tests:
    $ npm run test:performance
 
-2. 运行特定测试:
-   $ npm run test:register         # 仅注册性能
-   $ npm run test:authenticate     # 仅认证性能
-   $ npm run test:concurrency      # 仅并发压力
+2. Run specific tests:
+   $ npm run test:register         # registration performance only
+   $ npm run test:authenticate     # authentication performance only
+   $ npm run test:concurrency      # concurrency stress only
 
-3. 监视模式 (自动重新运行):
+3. Watch mode (auto re-run):
    $ npm run test:performance:watch
 
-4. 生成报告:
+4. Generate report:
    $ npm run test:report
 
-5. 一次性运行所有测试和生成报告:
+5. Run all tests and generate report in one shot:
    $ bash UT/run-performance-tests.sh
 
 📊 TEST RESULTS STRUCTURE
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 UT/results/
-├── register.results.json          # 注册测试原始数据
-├── authenticate.results.json      # 认证测试原始数据
-├── concurrency.results.json       # 并发测试原始数据
+├── register.results.json          # raw registration test data
+├── authenticate.results.json      # raw authentication test data
+├── concurrency.results.json       # raw concurrency test data
 └── reports/
-    ├── performance-report-<timestamp>.json   # JSON 格式报告
-    └── performance-report-<timestamp>.md     # Markdown 格式报告
+    ├── performance-report-<timestamp>.json   # JSON format report
+    └── performance-report-<timestamp>.md     # Markdown format report
 
 📈 PERFORMANCE METRICS EXPLAINED
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Min (ms)    : 最快响应时间 (最佳情况)
-Max (ms)    : 最慢响应时间 (最坏情况)
-Avg (ms)    : 平均响应时间 (整体性能)
-P50 (ms)    : 中位数 (典型用户体验)
-P95 (ms)    : 95 百分位数 (大多数用户的上限)
-P99 (ms)    : 99 百分位数 (监控异常情况)
+Min (ms)    : Fastest response time (best case)
+Max (ms)    : Slowest response time (worst case)
+Avg (ms)    : Average response time (overall performance)
+P50 (ms)    : Median (typical user experience)
+P95 (ms)    : 95th percentile (upper bound for most users)
+P99 (ms)    : 99th percentile (for monitoring outliers)
 
-RPS         : 每秒请求数 (吞吐量)
+RPS         : Requests per second (throughput)
 
 🔑 KEY FEATURES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-✓ 完全隔离
-  - 不依赖真实数据库
-  - 每个测试独立运行
-  - 无需数据清理
-  - 快速反复运行
+✓ Fully isolated
+  - No dependency on a real database
+  - Each test runs independently
+  - No data cleanup required
+  - Fast repeated execution
 
-✓ 可重现性
-  - 确定性结果
-  - 一致的延迟模拟
-  - 无网络波动
-  - 便于 CI/CD 集成
+✓ Reproducible
+  - Deterministic results
+  - Consistent latency simulation
+  - No network variance
+  - Easy CI/CD integration
 
-✓ 灵活配置
-  - 可调延迟模拟
-  - 可配置并发级别
-  - 可扩展的测试框架
+✓ Flexible configuration
+  - Adjustable latency simulation
+  - Configurable concurrency levels
+  - Extensible test framework
 
-✓ 详细报告
-  - 统计分析
-  - 算法性能对比
-  - 并发负载影响
-  - 优化建议
+✓ Detailed reporting
+  - Statistical analysis
+  - Algorithm performance comparison
+  - Concurrent load impact
+  - Optimization recommendations
 
 💡 TYPICAL TEST RESULTS
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -167,64 +167,64 @@ Concurrency (50 concurrent):
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 jest.config.js
-  - Jest 测试框架配置
-  - 120 秒测试超时
-  - 覆盖率收集设置
+  - Jest test framework configuration
+  - 120-second test timeout
+  - Coverage collection settings
 
 UT/mockDatabase.js (427 lines)
-  - MockConnection: 单个连接
-  - MockConnectionPool: 10 连接池
-  - 支持 INSERT, SELECT, UPDATE, DELETE
-  - 可配置延迟模拟
+  - MockConnection: single connection
+  - MockConnectionPool: 10-connection pool
+  - Supports INSERT, SELECT, UPDATE, DELETE
+  - Configurable latency simulation
 
 UT/mockData.js (248 lines)
-  - MockDataGenerator: 数据生成器
-  - 支持 3 种签名算法
-  - 生成 FIDO2 请求/响应对
+  - MockDataGenerator: data generator
+  - Supports 3 signature algorithms
+  - Generates FIDO2 request/response pairs
 
 UT/register.performance.test.js (323 lines)
-  - 4 个测试用例
-  - 100+ 次迭代
-  - 算法性能对比
+  - 4 test cases
+  - 100+ iterations
+  - Algorithm performance comparison
 
 UT/authenticate.performance.test.js (410 lines)
-  - 5 个测试用例
-  - 100+ 次迭代
-  - 凭证数量影响分析
+  - 5 test cases
+  - 100+ iterations
+  - Credential count impact analysis
 
 UT/concurrency.performance.test.js (506 lines)
-  - 5 个测试用例
-  - 并发负载测试
-  - 吞吐量和稳定性检验
+  - 5 test cases
+  - Concurrent load tests
+  - Throughput and stability checks
 
 UT/performance-report.js (434 lines)
-  - 报告生成器
-  - JSON 和 Markdown 格式
-  - 自动汇总和分析
+  - Report generator
+  - JSON and Markdown formats
+  - Auto-aggregation and analysis
 
 UT/README.md
-  - 详细使用指南
-  - 性能指标解释
-  - 扩展说明
+  - Detailed usage guide
+  - Performance metrics explanation
+  - Extension guide
 
 🔧 EXTENDING THE TESTS
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-添加自定义测试:
-  1. 在 UT/ 创建 *.performance.test.js 文件
-  2. 导入 MockConnectionPool 和 MockDataGenerator
-  3. 使用 Jest describe/test 编写测试
-  4. 生成的报告会自动包含新测试
+Adding custom tests:
+  1. Create a *.performance.test.js file under UT/
+  2. Import MockConnectionPool and MockDataGenerator
+  3. Write tests using Jest describe/test
+  4. Generated reports will automatically include the new tests
 
-调整延迟模拟:
-  1. 修改 mockDatabase.js 中的延迟配置
-  2. 支持不同数据库性能场景
-  3. 或修改 _simulateDelay() 实现自定义延迟
+Adjusting latency simulation:
+  1. Modify the latency config in mockDatabase.js
+  2. Supports different database performance scenarios
+  3. Or override _simulateDelay() for custom delays
 
-集成测试:
-  1. 创建单独的 integration 目录
-  2. 使用真实数据库连接
-  3. 补充性能数据
+Integration tests:
+  1. Create a separate integration/ directory
+  2. Use a real database connection
+  3. Supplement with production-representative data
 
 ✅ VERIFICATION CHECKLIST
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

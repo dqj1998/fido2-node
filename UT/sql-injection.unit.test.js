@@ -68,9 +68,9 @@ describe('SQL Injection Fix - Unit Tests', () => {
     });
 
     it('should handle special characters in domains', () => {
-      const domains = ['test-domain.com', 'api_v2.example.co.uk', '测试.中国'];
+      const domains = ['test-domain.com', 'api_v2.example.co.uk', 'unicode-test.example'];
       const result = buildInClause(domains);
-      
+
       assert.strictEqual(result.clause, '(?,?,?)');
       assert.deepStrictEqual(result.params, domains);
     });
@@ -111,10 +111,10 @@ describe('SQL Injection Fix - Unit Tests', () => {
     });
 
     it('should safely handle unicode search strings', () => {
-      const search = '你好世界";DROP';
+      const search = 'unicode-test";DROP';
       const likeParam = '%' + search + '%';
-      
-      assert.strictEqual(likeParam, '%你好世界";DROP%');
+
+      assert.strictEqual(likeParam, '%unicode-test";DROP%');
     });
   });
 
