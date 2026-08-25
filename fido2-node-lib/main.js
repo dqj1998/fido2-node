@@ -516,7 +516,19 @@ class Fido2Lib {
 	async assertionResult(res, expected) {
 		expected.flags = factorToFlags(expected.factor, []);
 		delete expected.factor;
-		return Fido2AssertionResult.create(res, expected);
+		const result = await Fido2AssertionResult.create(res, expected);
+		// PD-1: atomic signCount advance (anti-replay). Host supplies updateCounter hook.
+		if (result.audit && result.audit.complete && typeof expected.updateCounter === "function") {
+			const affected = await expected.updateCounter(
+				expected.attestId,
+				expected.prevCounter,
+				result.authnrData.get("counter"),
+			);
+			if (affected === 0) {
+				throw new Error("counter replay detected (concurrent or replayed assertion)");
+			}
+		}
+		return result;
 	}
 
 	/**

@@ -142,6 +142,8 @@ if (EXT_FEATURES_ENABLED) {
       recordUserAction,
       getFido2LibForRpId: (rpId, body) => getFido2Lib(rpId, body),
       checkResultRequest,
+      generateUserSession,              // PD-4: proof_session generation
+      dbPool: mysql_pool,               // generic DB pool passed to the extension for its own table access
     });
     logger.info('Extension features enabled.');
   } catch (e) {
@@ -289,6 +291,12 @@ async function AppController(request, response) {
         if (connection) connection.release()
       }
       
+    }else if (EXT_FEATURES_ENABLED && extensionHandler && (url.pathname.startsWith('/console/') || url.pathname.startsWith('/admin/'))) {
+      const req_host = request.headers.host ? request.headers.host.split(':')[0] : 'localhost';
+      const handled = await extensionHandler(url, request, response, { req_host });
+      if (handled) return;
+      response.writeHead(404, {'Content-Type': 'text/html'});
+      response.end('<html><body><h1>404 Not Found</h1></body></html>');
     }else{
       let html=""
       try{
@@ -351,7 +359,7 @@ async function AppController(request, response) {
       response.setHeader("Access-Control-Allow-Credentials", "true");
       
       // Extension Features APIs gate and delegation
-      if (url.pathname.startsWith('/usr/') || url.pathname === '/mng/user/regsession' || url.pathname.startsWith('/reg/username') || url.pathname.startsWith('/auth/')) {
+      if (url.pathname.startsWith('/usr/') || url.pathname === '/mng/user/regsession' || url.pathname.startsWith('/reg/username') || url.pathname.startsWith('/auth/') || url.pathname.startsWith('/console/') || url.pathname.startsWith('/admin/')) {
         if (!(EXT_FEATURES_ENABLED && extensionHandler)) {
           response.end(JSON.stringify({ status: 'failed', errorMessage: 'SvrErr200: Extension features disabled' }));
           return;
@@ -573,7 +581,9 @@ async function AppController(request, response) {
           factor: "either",
           publicKey: attestation.publickey,
           prevCounter: attestation.counter,
-          userHandle: user.id          
+          userHandle: user.id,
+          attestId: attestation.attest_id,
+          updateCounter: updateCounter
         };
 
         if(assertionExpectations.rpId && assertionExpectations.rpId.startsWith('.')){
@@ -583,10 +593,21 @@ async function AppController(request, response) {
 
         body.userVerification = cur_session.fido2lib.config.authenticatorUserVerification
         
-        let authnResult = await cur_session.fido2lib.assertionResult(body, assertionExpectations);
+        let authnResult;
+        try {
+          authnResult = await cur_session.fido2lib.assertionResult(body, assertionExpectations);
+        } catch (err) {
+          let rtn = { status: 'failed', errorMessage: 'SvrErr103:Can not authenticate signature!' };
+          if (/replay/.test(err.message)) {
+            rtn = { status: 'failed', errorMessage: 'SvrErr108:Replay attack or concurrent auth detected!' };
+          }
+          await recordUserAction(cur_session.fido2lib.config.rpId, realUsername, 1, challenge, rtn.errorMessage);
+          response.end(JSON.stringify(rtn));
+          return;
+        }
         //console.log(authnResult);
         logger.debug(authnResult)
-    
+
         let rtn='';
         if(authnResult.audit.complete) {
           const unique_device_id = 
@@ -609,8 +630,9 @@ async function AppController(request, response) {
             }else{              
               const session_id = await generateUserSession(cur_session.fido2lib.config.rpId, realUsername)
 
-              attestation.counter = authnResult.authnrData.get('counter');    
-            
+              const newCounter = authnResult.authnrData.get('counter');
+              attestation.counter = newCounter;
+
               rtn = {
                 status: 'ok',
                 credId: body.id,
@@ -2017,7 +2039,7 @@ async function getAttestationData(rpId, username){
 
     try {
       const results = await new Promise((resolve, reject) => {
-        connection.query(SqlString.format('SELECT public_key, counter, fmt, aaguid, credid_base64, t.unique_device_id, t.transports '+
+        connection.query(SqlString.format('SELECT t.attest_id, public_key, counter, fmt, aaguid, credid_base64, t.unique_device_id, t.transports '+
             ' from registered_rps p, registered_users u, attestations t ' +
             ' where p.deleted is null and u.deleted is null and t.deleted is null ' +
             ' and p.rp_id=u.rp_id and t.user_id=u.user_id '+
@@ -2031,6 +2053,7 @@ async function getAttestationData(rpId, username){
       if(0<results.length){
         results.forEach(element => {          
           rtn.push({
+            attest_id: element.attest_id,
             publickey:element.public_key,
             counter:element.counter,
             fmt:element.fmt,
@@ -2050,6 +2073,44 @@ async function getAttestationData(rpId, username){
   }else{
     logger.error('Unknown process.env.STORAGE_TYPE:' + process.env.STORAGE_TYPE);
   }
+}
+
+// PD-1: CAS counter update — prevents signCount replay/clone attacks.
+// Returns affectedRows (1=success, 0=conflict → treat as replay attack).
+// mem mode has no persistent state so it always returns 1.
+async function updateCounter(attest_id, prevCounter, newCounter) {
+  if ('mysql' == process.env.STORAGE_TYPE) {
+    const connection = await new Promise((resolve, reject) => {
+      mysql_pool.getConnection((error, connection) => {
+        if (error) reject(error);
+        resolve(connection);
+      });
+    });
+    try {
+      const result = await new Promise((resolve, reject) => {
+        connection.query(
+          SqlString.format(
+            'UPDATE attestations SET counter=? WHERE attest_id=? AND counter=? AND deleted IS NULL',
+            [newCounter, attest_id, prevCounter]
+          ),
+          (error, results) => {
+            if (error) reject(error);
+            resolve(results);
+          }
+        );
+      });
+      return result.affectedRows;
+    } catch (err) {
+      logger.error('updateCounter DB err:' + err);
+      return 0;
+    } finally {
+      connection.release();
+    }
+  } else if ('mem' == process.env.STORAGE_TYPE) {
+    return 1;
+  }
+  logger.error('Unknown STORAGE_TYPE for updateCounter');
+  return 0;
 }
 
 async function discoverUserName(credId){
